@@ -2,7 +2,7 @@
  * Strategy: cache-first for app shell, stale-while-revalidate for Google Fonts.
  * Bump CACHE_VERSION to force clients to pick up new assets.
  */
-const CACHE_VERSION = 'v1.0.0';
+const CACHE_VERSION = 'v1.0.1';
 const APP_CACHE = `birds-app-${CACHE_VERSION}`;
 const FONT_CACHE = `birds-fonts-${CACHE_VERSION}`;
 

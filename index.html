@@ -23,7 +23,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
 <link rel="shortcut icon" href="icons/favicon.ico">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Lato:wght@300;400;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;600;700&family=Lato:wght@300;400;700&display=swap');
 
   :root {
     --sky: #e8f4f8;
@@ -63,7 +63,7 @@
     background-size: cover;
     background-position: center;
     background-attachment: fixed;
-    opacity: 0.12;
+    opacity: 0.22;
     z-index: 0;
     pointer-events: none;
   }
@@ -100,10 +100,11 @@
     opacity: 0.5;
   }
   .header h1 {
-    font-family: 'Playfair Display', serif;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-weight: 600;
     font-size: clamp(26px, 7vw, 36px);
     color: #fff;
-    letter-spacing: 0.5px;
+    letter-spacing: -0.01em;
     position: relative;
   }
   .header .bird-emoji { font-size: clamp(28px, 7vw, 38px); }
@@ -134,13 +135,15 @@
   }
 
   .card h2 {
-    font-family: 'Playfair Display', serif;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-weight: 600;
     font-size: 18px;
     color: var(--deep-sky);
     margin-bottom: 18px;
     display: flex;
     align-items: center;
     gap: 8px;
+    letter-spacing: -0.01em;
   }
 
   label {
@@ -267,9 +270,10 @@
     background: linear-gradient(135deg, var(--deep-sky), var(--forest));
     border: none;
     color: #fff;
-    font-family: 'Playfair Display', serif;
-    font-size: 18px;
-    letter-spacing: 0.5px;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: 0.01em;
     cursor: pointer;
     box-shadow: 0 6px 20px rgba(44,95,122,0.4);
     transition: all 0.2s;
@@ -365,8 +369,10 @@
     font-size: 14px;
   }
   .player-card-header h3 {
-    font-family: 'Playfair Display', serif;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-weight: 600;
     font-size: 17px;
+    letter-spacing: -0.01em;
   }
   .player-running-total {
     margin-left: auto;
@@ -491,9 +497,10 @@
     background: linear-gradient(135deg, var(--grassland), #8b6914);
     border: none;
     color: #fff;
-    font-family: 'Playfair Display', serif;
-    font-size: 19px;
-    letter-spacing: 0.5px;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-weight: 600;
+    font-size: 18px;
+    letter-spacing: 0.01em;
     cursor: pointer;
     box-shadow: 0 6px 20px rgba(184,134,11,0.45);
     transition: all 0.2s;
@@ -514,7 +521,8 @@
   }
 
   .results-title {
-    font-family: 'Playfair Display', serif;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-weight: 700;
     font-size: 26px;
     color: var(--deep-sky);
     text-align: center;
@@ -523,6 +531,7 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
+    letter-spacing: -0.015em;
   }
 
   .result-card {
@@ -553,9 +562,11 @@
     text-shadow: 0 1px 3px rgba(0,0,0,0.3);
   }
   .result-name {
-    font-family: 'Playfair Display', serif;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-weight: 600;
     font-size: 18px;
     flex: 1;
+    letter-spacing: -0.01em;
   }
   .result-total {
     font-family: 'Playfair Display', serif;
@@ -612,8 +623,10 @@
     background: #fff;
     border: 2px solid var(--deep-sky);
     color: var(--deep-sky);
-    font-family: 'Playfair Display', serif;
-    font-size: 17px;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-weight: 600;
+    font-size: 16px;
+    letter-spacing: 0.01em;
     cursor: pointer;
     margin-top: 16px;
     transition: all 0.18s;

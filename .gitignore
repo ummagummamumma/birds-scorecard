@@ -1,0 +1,7 @@
+# Source artwork and legacy files — keep local, don't publish
+Birds_Scorecard.1.png
+Birds_Scorecard.2.png
+wingspan-scoresheet.html
+
+# macOS
+.DS_Store

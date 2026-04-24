@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Birds Scorecard — a score sheet for bird-themed board games. Tracks players, expansions, and calculates final scores.">
+
+<!-- PWA -->
+<title>Birds Scorecard</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2c5f7a">
+<meta name="color-scheme" content="light">
+
+<!-- iOS -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Birds Scorecard">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+
+<!-- Favicons -->
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
+<link rel="shortcut icon" href="icons/favicon.ico">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Lato:wght@300;400;700&display=swap');
+
+  :root {
+    --sky: #e8f4f8;
+    --deep-sky: #2c5f7a;
+    --forest: #3d6b4f;
+    --grassland: #b8860b;
+    --wetland: #4a7c9e;
+    --egg: #f5e6c8;
+    --nectar: #c084fc;
+    --americas: #e07b54;
+    --parchment: #fdf6e3;
+    --ink: #2a1f0e;
+    --soft-ink: #5a4a35;
+    --border: #c8b89a;
+    --card-shadow: 0 2px 12px rgba(42,31,14,0.12);
+    --radius: 14px;
+    --gold: #c9973a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Lato', sans-serif;
+    background: var(--sky);
+    min-height: 100vh;
+    color: var(--ink);
+    padding-bottom: 40px;
+    position: relative;
+  }
+
+  /* Birds pattern watermark — subtle, fixed, pinned behind all content */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url('images/birds-bg.jpg');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    opacity: 0.12;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* Soft tinted overlay on top of watermark to keep palette warm and cards readable */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(44,95,122,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 100%, rgba(61,107,79,0.12) 0%, transparent 60%),
+      linear-gradient(180deg, rgba(232,244,248,0.35) 0%, rgba(253,246,227,0.25) 100%);
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* Lift all real content above the watermark */
+  .header, #setup-screen, #scoring-screen, #results-screen { position: relative; z-index: 1; }
+
+  /* ── HEADER ── */
+  .header {
+    background: linear-gradient(135deg, var(--deep-sky) 0%, #1a3d52 60%, var(--forest) 100%);
+    padding: 28px 20px 22px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cpath d='M15 30 Q20 20 30 25 Q40 18 45 30 Q40 42 30 38 Q20 42 15 30Z' stroke='rgba(255,255,255,0.06)' stroke-width='1' fill='none'/%3E%3C/g%3E%3C/svg%3E");
+    opacity: 0.5;
+  }
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(26px, 7vw, 36px);
+    color: #fff;
+    letter-spacing: 0.5px;
+    position: relative;
+  }
+  .header .bird-emoji { font-size: clamp(28px, 7vw, 38px); }
+  .header p {
+    color: rgba(255,255,255,0.72);
+    font-size: 13px;
+    margin-top: 4px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    font-weight: 300;
+    position: relative;
+  }
+
+  /* ── SETUP SCREEN ── */
+  #setup-screen {
+    max-width: 520px;
+    margin: 28px auto 0;
+    padding: 0 16px;
+  }
+
+  .card {
+    background: var(--parchment);
+    border-radius: var(--radius);
+    box-shadow: var(--card-shadow);
+    border: 1px solid var(--border);
+    padding: 24px 20px;
+    margin-bottom: 16px;
+  }
+
+  .card h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    color: var(--deep-sky);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--soft-ink);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 8px;
+  }
+
+  /* Player count selector */
+  .count-selector {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .count-btn {
+    flex: 1;
+    min-width: 42px;
+    height: 48px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    background: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--soft-ink);
+    cursor: pointer;
+    transition: all 0.18s;
+    font-family: 'Playfair Display', serif;
+  }
+  .count-btn:hover { border-color: var(--deep-sky); color: var(--deep-sky); }
+  .count-btn.active {
+    background: var(--deep-sky);
+    border-color: var(--deep-sky);
+    color: #fff;
+    transform: scale(1.04);
+    box-shadow: 0 4px 12px rgba(44,95,122,0.35);
+  }
+
+  /* Player name inputs */
+  #player-names { display: none; }
+  .player-input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .player-dot {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .player-input {
+    flex: 1;
+    height: 44px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: #fff;
+    font-family: 'Lato', sans-serif;
+    font-size: 15px;
+    color: var(--ink);
+    padding: 0 14px;
+    transition: border-color 0.18s;
+    -webkit-appearance: none;
+  }
+  .player-input:focus { outline: none; border-color: var(--deep-sky); }
+  .player-input::placeholder { color: #bbb; }
+
+  /* Expansion toggles */
+  .expansion-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .exp-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: #fff;
+    cursor: pointer;
+    transition: all 0.18s;
+    user-select: none;
+  }
+  .exp-toggle.active {
+    border-color: currentColor;
+    background: color-mix(in srgb, currentColor 10%, white);
+  }
+  .exp-check {
+    font-size: 11px;
+    font-weight: 900;
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 2px solid currentColor;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    opacity: 0.25;
+    transition: opacity 0.18s;
+  }
+  .exp-toggle.active .exp-check { opacity: 1; }
+  .exp-icon { font-size: 20px; }
+  .exp-label { font-size: 12px; font-weight: 700; line-height: 1.3; }
+  .exp-sublabel { font-size: 10px; color: var(--soft-ink); font-weight: 400; }
+
+  /* Start button */
+  .btn-start {
+    width: 100%;
+    height: 56px;
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, var(--deep-sky), var(--forest));
+    border: none;
+    color: #fff;
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(44,95,122,0.4);
+    transition: all 0.2s;
+    margin-top: 8px;
+  }
+  .btn-start:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(44,95,122,0.5); }
+  .btn-start:active { transform: translateY(0); }
+  .btn-start:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* ── SCORING SCREEN ── */
+  #scoring-screen { display: none; }
+
+  .scoring-header {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 16px 16px 0;
+  }
+
+  /* Player tabs for mobile */
+  .player-tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 4px 0 12px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .player-tabs::-webkit-scrollbar { display: none; }
+
+  .tab-btn {
+    flex-shrink: 0;
+    padding: 8px 16px;
+    border-radius: 20px;
+    border: 1.5px solid var(--border);
+    background: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--soft-ink);
+    cursor: pointer;
+    transition: all 0.18s;
+    white-space: nowrap;
+  }
+  .tab-btn.active {
+    color: #fff;
+    border-color: transparent;
+  }
+
+  /* Score columns on desktop */
+  .score-grid-wrapper {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+
+  /* Desktop: show all players side by side */
+  @media (min-width: 640px) {
+    .player-tabs { display: none; }
+    .player-card { display: block !important; }
+    .score-grid-wrapper {
+      display: grid;
+      gap: 12px;
+    }
+  }
+
+  /* Mobile: show one player at a time */
+  .player-card {
+    background: var(--parchment);
+    border-radius: var(--radius);
+    box-shadow: var(--card-shadow);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    margin-bottom: 12px;
+    display: none;
+  }
+  .player-card.active-card { display: block; }
+
+  .player-card-header {
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #fff;
+  }
+  .player-card-header .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .player-card-header h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 17px;
+  }
+  .player-running-total {
+    margin-left: auto;
+    font-size: 22px;
+    font-weight: 700;
+    font-family: 'Playfair Display', serif;
+  }
+
+  /* Score rows inside player card */
+  .score-section {
+    padding: 0 18px 14px;
+  }
+  .score-section-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--soft-ink);
+    padding: 12px 0 6px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+
+  .score-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0;
+    gap: 10px;
+  }
+  .score-row-label {
+    font-size: 13px;
+    color: var(--ink);
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .score-row-label .tip {
+    font-size: 10px;
+    color: #999;
+    font-style: italic;
+  }
+  .score-input {
+    width: 64px;
+    height: 38px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: #fff;
+    font-family: 'Playfair Display', serif;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--ink);
+    text-align: center;
+    -webkit-appearance: none;
+    -moz-appearance: textfield;
+    transition: border-color 0.18s;
+    flex-shrink: 0;
+  }
+  .score-input:focus { outline: none; border-color: var(--deep-sky); }
+  .score-input::-webkit-inner-spin-button,
+  .score-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  /* Subtotal row */
+  .subtotal-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0 0;
+    margin-top: 2px;
+    border-top: 1px dashed var(--border);
+    font-size: 12px;
+    color: var(--soft-ink);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .subtotal-value { font-family: 'Playfair Display', serif; font-size: 15px; color: var(--ink); }
+
+  /* Round goal rows */
+  .round-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 0;
+  }
+  .round-label {
+    font-size: 12px;
+    color: var(--soft-ink);
+    width: 56px;
+    flex-shrink: 0;
+  }
+  .round-input {
+    width: 52px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: #fff;
+    font-family: 'Playfair Display', serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+    text-align: center;
+    -webkit-appearance: none;
+    -moz-appearance: textfield;
+    transition: border-color 0.18s;
+  }
+  .round-input:focus { outline: none; border-color: var(--deep-sky); }
+  .round-input::-webkit-inner-spin-button,
+  .round-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  /* ── SUBMIT ── */
+  .submit-area {
+    max-width: 900px;
+    margin: 4px auto 0;
+    padding: 0 16px 24px;
+  }
+  .btn-submit {
+    width: 100%;
+    height: 58px;
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, var(--grassland), #8b6914);
+    border: none;
+    color: #fff;
+    font-family: 'Playfair Display', serif;
+    font-size: 19px;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(184,134,11,0.45);
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .btn-submit:hover { transform: translateY(-1px); }
+  .btn-submit:active { transform: translateY(0); }
+
+  /* ── RESULTS SCREEN ── */
+  #results-screen {
+    display: none;
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 20px 16px;
+  }
+
+  .results-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 26px;
+    color: var(--deep-sky);
+    text-align: center;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .result-card {
+    background: var(--parchment);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--card-shadow);
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .result-card.winner {
+    border: 2px solid var(--gold);
+    box-shadow: 0 4px 20px rgba(201,151,58,0.35);
+  }
+
+  .result-header {
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #fff;
+  }
+  .result-rank {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    font-weight: 700;
+    min-width: 36px;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  }
+  .result-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    flex: 1;
+  }
+  .result-total {
+    font-family: 'Playfair Display', serif;
+    font-size: 30px;
+    font-weight: 700;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  .result-total-label {
+    font-size: 10px;
+    text-align: right;
+    opacity: 0.8;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: -4px;
+  }
+
+  .result-breakdown {
+    padding: 12px 18px 14px;
+  }
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--soft-ink);
+    padding: 3px 0;
+  }
+  .breakdown-row .val { font-weight: 700; color: var(--ink); }
+
+  .winner-badge {
+    background: linear-gradient(135deg, var(--gold), #a07820);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-left: auto;
+  }
+
+  .tiebreaker-note {
+    text-align: center;
+    font-size: 12px;
+    color: var(--soft-ink);
+    font-style: italic;
+    padding: 8px;
+    margin-top: -4px;
+  }
+
+  .btn-restart {
+    width: 100%;
+    height: 52px;
+    border-radius: var(--radius);
+    background: #fff;
+    border: 2px solid var(--deep-sky);
+    color: var(--deep-sky);
+    font-family: 'Playfair Display', serif;
+    font-size: 17px;
+    cursor: pointer;
+    margin-top: 16px;
+    transition: all 0.18s;
+  }
+  .btn-restart:hover { background: var(--deep-sky); color: #fff; }
+
+  /* Colour palette for players */
+  .p0 { background: linear-gradient(135deg, #2c5f7a, #1a3d52); }
+  .p1 { background: linear-gradient(135deg, #3d6b4f, #254a35); }
+  .p2 { background: linear-gradient(135deg, #8b4a2a, #5e2e14); }
+  .p3 { background: linear-gradient(135deg, #6b4a8b, #3e2054); }
+  .p4 { background: linear-gradient(135deg, #7a5c2c, #503a14); }
+  .p5 { background: linear-gradient(135deg, #2a5a5a, #143838); }
+  .dot0 { background: #2c5f7a; }
+  .dot1 { background: #3d6b4f; }
+  .dot2 { background: #8b4a2a; }
+  .dot3 { background: #6b4a8b; }
+  .dot4 { background: #7a5c2c; }
+  .dot5 { background: #2a5a5a; }
+  .tab0.active { background: #2c5f7a; border-color: #2c5f7a; }
+  .tab1.active { background: #3d6b4f; border-color: #3d6b4f; }
+  .tab2.active { background: #8b4a2a; border-color: #8b4a2a; }
+  .tab3.active { background: #6b4a8b; border-color: #6b4a8b; }
+  .tab4.active { background: #7a5c2c; border-color: #7a5c2c; }
+  .tab5.active { background: #2a5a5a; border-color: #2a5a5a; }
+
+  /* Nectar colour */
+  .nectar-accent { color: #7c3aed; }
+  .americas-accent { color: var(--americas); }
+
+  /* Utility */
+  .hidden { display: none !important; }
+  .mt8 { margin-top: 8px; }
+  .text-center { text-align: center; }
+
+  /* iOS number input tap area fix */
+  input[type="number"] { font-size: 16px; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════ HEADER ══════════════════════════════ -->
+<div class="header">
+  <div class="bird-emoji">🦅</div>
+  <h1>Birds Scorecard</h1>
+  <p>All Expansions · Up to 6 Players</p>
+</div>
+
+<!-- ══════════════════════════════ SETUP ══════════════════════════════ -->
+<div id="setup-screen">
+
+  <!-- Player count -->
+  <div class="card">
+    <h2>🎮 How many players?</h2>
+    <div class="count-selector">
+      <button class="count-btn" data-n="1" onclick="selectCount(1)">1</button>
+      <button class="count-btn" data-n="2" onclick="selectCount(2)">2</button>
+      <button class="count-btn" data-n="3" onclick="selectCount(3)">3</button>
+      <button class="count-btn" data-n="4" onclick="selectCount(4)">4</button>
+      <button class="count-btn" data-n="5" onclick="selectCount(5)">5</button>
+      <button class="count-btn" data-n="6" onclick="selectCount(6)">6</button>
+    </div>
+  </div>
+
+  <!-- Player names -->
+  <div class="card" id="player-names">
+    <h2>🐦 Player Names</h2>
+    <div id="name-inputs"></div>
+  </div>
+
+  <!-- Expansions -->
+  <div class="card">
+    <h2>📦 Expansions in play?</h2>
+    <div class="expansion-grid">
+      <div class="exp-toggle active" id="tog-european" onclick="toggleExp('european')" style="color:#3d6b4f">
+        <span class="exp-check" id="chk-european">✓</span>
+        <span class="exp-icon">🇪🇺</span>
+        <span>
+          <div class="exp-label">European</div>
+          <div class="exp-sublabel">Teal end-of-round powers</div>
+        </span>
+      </div>
+      <div class="exp-toggle active" id="tog-oceania" onclick="toggleExp('oceania')" style="color:#4a7c9e">
+        <span class="exp-check" id="chk-oceania">✓</span>
+        <span class="exp-icon">🦜</span>
+        <span>
+          <div class="exp-label">Oceania</div>
+          <div class="exp-sublabel">Nectar scoring</div>
+        </span>
+      </div>
+      <div class="exp-toggle active" id="tog-asia" onclick="toggleExp('asia')" style="color:#8b4a2a">
+        <span class="exp-check" id="chk-asia">✓</span>
+        <span class="exp-icon">🐦‍🔥</span>
+        <span>
+          <div class="exp-label">Asia</div>
+          <div class="exp-sublabel">Flock mode support</div>
+        </span>
+      </div>
+      <div class="exp-toggle active" id="tog-americas" onclick="toggleExp('americas')" style="color:#e07b54">
+        <span class="exp-check" id="chk-americas">✓</span>
+        <span class="exp-icon">🐦</span>
+        <span>
+          <div class="exp-label">Americas</div>
+          <div class="exp-sublabel">Hummingbird track</div>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-start" id="btn-start" onclick="startScoring()" disabled>
+    🌿 Start Scoring
+  </button>
+</div>
+
+<!-- ══════════════════════════════ SCORING ══════════════════════════════ -->
+<div id="scoring-screen">
+  <div class="scoring-header">
+    <div class="player-tabs" id="player-tabs"></div>
+  </div>
+  <div class="score-grid-wrapper" id="score-grid"></div>
+
+  <div class="submit-area">
+    <button class="btn-submit" onclick="submitScores()">
+      🏆 Calculate Final Scores
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ RESULTS ══════════════════════════════ -->
+<div id="results-screen">
+  <div class="results-title">🏆 Final Results</div>
+  <div id="results-list"></div>
+  <div id="tiebreaker-note" class="tiebreaker-note hidden">
+    Tie! Winner is the player with the most unused food tokens.
+  </div>
+  <button class="btn-restart" onclick="restart()">↩ New Game</button>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let playerCount = 0;
+let playerNames = [];
+let exps = { european: true, oceania: true, asia: true, americas: true };
+let activeTab = 0;
+let inputs = {}; // inputs[playerIndex][fieldId] = <input element>
+
+// ═══════════════════════════════════════════════════════
+// SETUP
+// ═══════════════════════════════════════════════════════
+function selectCount(n) {
+  playerCount = n;
+  document.querySelectorAll('.count-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.count-btn[data-n="${n}"]`).classList.add('active');
+
+  const namesDiv = document.getElementById('player-names');
+  const inputsDiv = document.getElementById('name-inputs');
+  namesDiv.style.display = 'block';
+  inputsDiv.innerHTML = '';
+
+  for (let i = 0; i < n; i++) {
+    inputsDiv.innerHTML += `
+      <div class="player-input-row">
+        <div class="player-dot dot${i}">${i+1}</div>
+        <input class="player-input" type="text" id="pname${i}"
+          placeholder="Player ${i+1}" maxlength="20"
+          oninput="checkReady()">
+      </div>`;
+  }
+  checkReady();
+}
+
+function toggleExp(exp) {
+  exps[exp] = !exps[exp];
+  const tog = document.getElementById(`tog-${exp}`);
+  if (exps[exp]) tog.classList.add('active'); else tog.classList.remove('active');
+}
+
+function checkReady() {
+  document.getElementById('btn-start').disabled = playerCount === 0;
+}
+
+// ═══════════════════════════════════════════════════════
+// BUILD SCORING SCREEN
+// ═══════════════════════════════════════════════════════
+function startScoring() {
+  // Collect names
+  playerNames = [];
+  for (let i = 0; i < playerCount; i++) {
+    const v = document.getElementById(`pname${i}`).value.trim();
+    playerNames.push(v || `Player ${i+1}`);
+  }
+
+  document.getElementById('setup-screen').style.display = 'none';
+  const scoringScreen = document.getElementById('scoring-screen');
+  scoringScreen.style.display = 'block';
+
+  buildScoringUI();
+  setActiveTab(0);
+
+  // Desktop: show all
+  if (window.innerWidth >= 640) {
+    document.querySelectorAll('.player-card').forEach(c => {
+      c.style.display = 'block';
+    });
+    const grid = document.getElementById('score-grid');
+    grid.style.gridTemplateColumns = playerCount <= 3
+      ? `repeat(${playerCount}, 1fr)` : `repeat(3, 1fr)`;
+  }
+}
+
+function buildScoringUI() {
+  const tabs = document.getElementById('player-tabs');
+  const grid = document.getElementById('score-grid');
+  tabs.innerHTML = '';
+  grid.innerHTML = '';
+  inputs = {};
+
+  for (let i = 0; i < playerCount; i++) {
+    // Tab
+    tabs.innerHTML += `<button class="tab-btn tab${i}" onclick="setActiveTab(${i})">${playerNames[i]}</button>`;
+
+    // Card
+    const card = document.createElement('div');
+    card.className = `player-card`;
+    card.id = `pcard-${i}`;
+
+    inputs[i] = {};
+
+    card.innerHTML = `
+      <div class="player-card-header p${i}">
+        <div class="avatar">${playerNames[i][0].toUpperCase()}</div>
+        <h3>${playerNames[i]}</h3>
+        <div style="margin-left:auto;text-align:right">
+          <div class="player-running-total" id="running-${i}">0</div>
+          <div style="font-size:10px;opacity:0.75;text-transform:uppercase;letter-spacing:0.5px">pts</div>
+        </div>
+      </div>
+      <div class="score-section">
+
+        <div class="score-section-title">🦅 Bird Cards</div>
+        ${scoreRow(i, 'birds', 'Bird card points', '(sum of all VP values)')}
+        ${scoreRow(i, 'bonus', 'Total of all Bonus Cards', '')}
+        ${subtotalRow(i, ['birds','bonus'], 'Birds & Bonus')}
+
+        <div class="score-section-title">🎯 End-of-Round Goals</div>
+        ${scoreRow(i, 'rounds', 'Total of all End-of-Round Goals', '')}
+        ${subtotalRow(i, ['rounds'], 'Round Goals')}
+
+        <div class="score-section-title">🥚 Tokens & Cards</div>
+        ${scoreRow(i, 'eggs', 'Eggs', '(1 pt each)')}
+        ${scoreRow(i, 'food', 'Cached food', '(1 pt each)')}
+        ${scoreRow(i, 'tucked', 'Tucked cards', '(1 pt each)')}
+        ${subtotalRow(i, ['eggs','food','tucked'], 'Tokens & Cards')}
+
+        ${exps.oceania ? `
+        <div class="score-section-title" style="color:#7c3aed">🟣 Nectar (Oceania)</div>
+        ${scoreRow(i, 'nectar', 'Nectar points', '(area-control by habitat)', 'nectar')}
+        ` : ''}
+
+        ${exps.americas ? `
+        <div class="score-section-title" style="color:var(--americas)">🐦 Hummingbird Track (Americas)</div>
+        ${scoreRow(i, 'hummingbird', 'Hummingbird track', '(as shown on track)', 'americas')}
+        ` : ''}
+
+        <div class="score-section-title" style="border-top: 2px solid var(--border); padding-top:14px; margin-top:4px">✨ Grand Total</div>
+        <div class="score-row" style="padding-bottom:4px">
+          <span class="score-row-label" style="font-weight:700;font-size:15px">Total Score</span>
+          <span style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700" id="grand-${i}">0</span>
+        </div>
+
+      </div>`;
+
+    grid.appendChild(card);
+
+    // Wire up all inputs for live calculation
+    setTimeout(() => {
+      card.querySelectorAll('input[type="number"]').forEach(inp => {
+        inputs[i][inp.id.replace(`p${i}-`, '')] = inp;
+        inp.addEventListener('input', () => recalc(i));
+      });
+    }, 0);
+  }
+}
+
+function scoreRow(pi, id, label, tip, accent) {
+  const accentClass = accent === 'nectar' ? 'nectar-accent' : accent === 'americas' ? 'americas-accent' : '';
+  return `
+    <div class="score-row">
+      <span class="score-row-label ${accentClass}">
+        ${label}
+        ${tip ? `<span class="tip">${tip}</span>` : ''}
+      </span>
+      <input type="number" id="p${pi}-${id}" class="score-input" min="0" max="999" value="0" inputmode="numeric">
+    </div>`;
+}
+
+function roundRow(pi, id, label) {
+  return `
+    <div class="round-row">
+      <span class="round-label">${label}</span>
+      <input type="number" id="p${pi}-${id}" class="round-input" min="0" max="30" value="0" inputmode="numeric">
+    </div>`;
+}
+
+function subtotalRow(pi, ids, label) {
+  return `
+    <div class="subtotal-row">
+      <span>${label}</span>
+      <span class="subtotal-value" id="sub-${pi}-${ids[0]}">0</span>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// LIVE CALCULATION
+// ═══════════════════════════════════════════════════════
+function getVal(pi, id) {
+  const el = document.getElementById(`p${pi}-${id}`);
+  return el ? (parseInt(el.value) || 0) : 0;
+}
+
+function recalc(pi) {
+  const birds  = getVal(pi,'birds') + getVal(pi,'bonus');
+  const rounds = getVal(pi,'rounds');
+  const tokens = getVal(pi,'eggs') + getVal(pi,'food') + getVal(pi,'tucked');
+  const nectar = exps.oceania ? getVal(pi,'nectar') : 0;
+  const humm   = exps.americas ? getVal(pi,'hummingbird') : 0;
+  const total  = birds + rounds + tokens + nectar + humm;
+
+  // Update subtotals
+  const sBirds = document.getElementById(`sub-${pi}-birds`);
+  const sRound = document.getElementById(`sub-${pi}-rounds`);
+  const sToken = document.getElementById(`sub-${pi}-eggs`);
+  if (sBirds) sBirds.textContent = birds;
+  if (sRound) sRound.textContent = rounds;
+  if (sToken) sToken.textContent = tokens;
+
+  const grandEl = document.getElementById(`grand-${pi}`);
+  const runEl   = document.getElementById(`running-${pi}`);
+  if (grandEl) grandEl.textContent = total;
+  if (runEl)   runEl.textContent   = total;
+}
+
+// ═══════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════
+function setActiveTab(i) {
+  activeTab = i;
+  document.querySelectorAll('.tab-btn').forEach((b,j) => {
+    b.classList.toggle('active', j === i);
+    b.classList.toggle(`tab${j}`, true);
+  });
+  document.querySelectorAll('.player-card').forEach((c,j) => {
+    if (window.innerWidth < 640) {
+      c.classList.toggle('active-card', j === i);
+    } else {
+      c.style.display = 'block';
+    }
+  });
+}
+
+window.addEventListener('resize', () => {
+  if (window.innerWidth >= 640) {
+    document.querySelectorAll('.player-card').forEach(c => c.style.display = 'block');
+  } else {
+    document.querySelectorAll('.player-card').forEach((c,j) => {
+      c.classList.toggle('active-card', j === activeTab);
+    });
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+// SUBMIT & RESULTS
+// ═══════════════════════════════════════════════════════
+function submitScores() {
+  // Force recalc all
+  for (let i = 0; i < playerCount; i++) recalc(i);
+
+  const scores = [];
+  for (let i = 0; i < playerCount; i++) {
+    const birds  = getVal(i,'birds') + getVal(i,'bonus');
+    const rounds = getVal(i,'rounds');
+    const tokens = getVal(i,'eggs') + getVal(i,'food') + getVal(i,'tucked');
+    const nectar = exps.oceania ? getVal(i,'nectar') : 0;
+    const humm   = exps.americas ? getVal(i,'hummingbird') : 0;
+    const total  = birds + rounds + tokens + nectar + humm;
+    scores.push({
+      i, name: playerNames[i], total,
+      birds, rounds, tokens, nectar, humm,
+      eggs: getVal(i,'eggs'), food: getVal(i,'food'), tucked: getVal(i,'tucked'),
+      birdPts: getVal(i,'birds'), bonus: getVal(i,'bonus'),
+      hummingbird: getVal(i,'hummingbird')
+    });
+  }
+
+  // Sort: highest total first
+  scores.sort((a,b) => b.total - a.total);
+
+  // Check for ties
+  const hasTie = scores.length > 1 && scores[0].total === scores[1].total;
+
+  // Build results
+  const ranks = ['🥇','🥈','🥉','4️⃣','5️⃣','6️⃣'];
+  let html = '';
+  scores.forEach((s, rank) => {
+    const isWinner = rank === 0;
+    const breakdownRows = buildBreakdown(s);
+    html += `
+      <div class="result-card ${isWinner ? 'winner' : ''}">
+        <div class="result-header p${s.i}">
+          <div class="result-rank">${ranks[rank]}</div>
+          <div>
+            <div class="result-name">${s.name}</div>
+            ${isWinner ? '<div style="font-size:10px;opacity:0.8;text-transform:uppercase;letter-spacing:0.5px">Winner!</div>' : ''}
+          </div>
+          <div style="margin-left:auto;text-align:right">
+            <div class="result-total">${s.total}</div>
+            <div class="result-total-label">points</div>
+          </div>
+        </div>
+        <div class="result-breakdown">
+          ${breakdownRows}
+        </div>
+      </div>`;
+  });
+
+  document.getElementById('scoring-screen').style.display = 'none';
+  document.getElementById('results-screen').style.display = 'block';
+  document.getElementById('results-list').innerHTML = html;
+
+  const tieNote = document.getElementById('tiebreaker-note');
+  if (hasTie) tieNote.classList.remove('hidden');
+  else tieNote.classList.add('hidden');
+}
+
+function buildBreakdown(s) {
+  const rows = [
+    ['🦅 Bird card points', s.birdPts],
+    ['📋 Bonus cards', s.bonus],
+    ['🎯 Round goals', s.rounds],
+    ['🥚 Eggs', s.eggs],
+    ['🌰 Cached food', s.food],
+    ['📄 Tucked cards', s.tucked],
+  ];
+  if (exps.oceania) rows.push(['🟣 Nectar', s.nectar]);
+  if (exps.americas) rows.push(['🐦 Hummingbird', s.hummingbird]);
+
+  return rows.filter(r => r[1] > 0).map(r =>
+    `<div class="breakdown-row"><span>${r[0]}</span><span class="val">${r[1]}</span></div>`
+  ).join('') || '<div class="breakdown-row" style="color:#bbb;font-style:italic"><span>No points entered</span></div>';
+}
+
+// ═══════════════════════════════════════════════════════
+// RESTART
+// ═══════════════════════════════════════════════════════
+function restart() {
+  playerCount = 0;
+  playerNames = [];
+  exps = { european: true, oceania: true, asia: true, americas: true };
+  activeTab = 0;
+  inputs = {};
+
+  document.querySelectorAll('.count-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('player-names').style.display = 'none';
+  document.getElementById('name-inputs').innerHTML = '';
+  document.getElementById('btn-start').disabled = true;
+
+  // Reset expansion toggles
+  ['european','oceania','asia','americas'].forEach(exp => {
+    exps[exp] = true;
+    document.getElementById(`tog-${exp}`).classList.add('active');
+  });
+
+  document.getElementById('results-screen').style.display = 'none';
+  document.getElementById('scoring-screen').style.display = 'none';
+  document.getElementById('setup-screen').style.display = 'block';
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ═══════════════════════════════════════════════════════
+// PWA: register service worker
+// ═══════════════════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch((err) => {
+      // SW registration failure is non-fatal; the app still works online.
+      console.warn('Service worker registration failed:', err);
+    });
+  });
+}
+</script>
+</body>
+</html>
